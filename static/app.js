@@ -44,6 +44,11 @@ function say(id, text, isError = false) {
 /** Capitals for labels: "coming of age" becomes "Coming of Age". Sentences keep their own. */
 const titleCase = (text) => text.replace(/[A-Za-z][A-Za-z’']*/g, (w, at) =>
   at && /^(a|an|and|for|in|of|on|or|the|to|with)$/i.test(w) ? w.toLowerCase() : w[0].toUpperCase() + w.slice(1));
+/** Add one to a running total. Only the name of the action is sent, never who or what. */
+function count(action) {
+  try { window.goatcounter?.count?.({ path: action, title: action, event: true }); } catch { /* counting is optional */ }
+}
+
 /** Run the loading bar above one status message, or above none. */
 function working(id) {
   document.querySelectorAll(".progress").forEach((p) => p.classList.toggle("working", p.id === id));
@@ -363,12 +368,12 @@ async function find({ keep, from = "message", passed = [], deal = false } = {}) 
   }
 }
 
-$("lookup").addEventListener("submit", (e) => { e.preventDefault(); find(); });
+$("lookup").addEventListener("submit", async (e) => { e.preventDefault(); if (await find()) count("Search"); });
 
 /** Swap in four films that haven't been offered since the page loaded. */
 $("shuffle").addEventListener("click", async () => {
   const offered = recommended().map((p) => p.slug);
-  await find({ deal: true, from: "shuffle-message", passed: [...new Set([...state.passed, ...offered])] });
+  if (await find({ deal: true, from: "shuffle-message", passed: [...new Set([...state.passed, ...offered])] })) count("Shuffle");
   $("shuffle").focus({ preventScroll: true });
 });
 
@@ -412,6 +417,7 @@ $("export").addEventListener("change", async (e) => {
       loaded.watchlist = addFilms(loaded.watchlist, part.watchlist);
       state.export = loaded;
     }
+    count("Upload");
     if (!$("username").value) $("username").value = loaded.username;
     const user = cleanName($("username").value);
     state.exportFor = user;

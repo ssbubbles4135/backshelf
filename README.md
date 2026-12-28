@@ -67,6 +67,7 @@ The tuning numbers are at the top of `finder/engine.py` and `finder/mix.py`.
 ## Before putting this online
 
 - By default the server listens on this computer only. `render.yaml` holds the settings for hosting on Render, which adds HTTPS. Type the TMDB key into Render as `TMDB_KEY`; it never goes in the code.
+- Visits are counted with GoatCounter (https://backshelf.goatcounter.com), plus totals of searches, uploads and shuffles (`count` in `static/app.js`). To use another account, change its name in `static/index.html` and in the security policy in `server.py`.
 - Requests are limited per visitor and overall (`LIMITS` in `server.py`). Search engines are told not to list the site until `X-Robots-Tag` is removed.
 - On Render's free plan the saved film data is lost whenever the site sleeps. With a paid disk, set `DATA_DIR` to where it is mounted.
 - Matching people by taste was removed. Doing it properly needs Letterboxd's API or visitors who opt in. The old version is in the first commit.

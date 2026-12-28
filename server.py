@@ -25,7 +25,8 @@ HEADERS = {
     "Cache-Control": "no-cache",
     "Referrer-Policy": "strict-origin-when-cross-origin",
     "X-Robots-Tag": "noindex",  # remove once the site is ready for search engines
-    "Content-Security-Policy": "default-src 'self'; img-src 'self' data: https://image.tmdb.org https://www.themoviedb.org; "
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' data: https://image.tmdb.org https://www.themoviedb.org https://backshelf.goatcounter.com; "
+                               "script-src 'self' https://gc.zgo.at; connect-src 'self' https://backshelf.goatcounter.com; "
                                "style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
                                "base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
 }
