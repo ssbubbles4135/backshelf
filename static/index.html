@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Backshelf: film picks from your Letterboxd</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect x='1' y='2' width='6' height='12' rx='1.5' fill='%23f0a58f'/><rect x='9' y='2' width='6' height='12' rx='1.5' fill='%23a8402c'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <p class="wordmark"><a href="/" id="home">Backshelf</a></p>
+  <h1 id="headline">Films Picked for You, From What You Rate on Letterboxd</h1>
+  <form id="lookup" novalidate>
+    <label for="username">Letterboxd Username</label>
+    <div class="row">
+      <input id="username" name="username" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+      <button type="submit" class="primary">Find Films</button>
+    </div>
+    <p id="message" class="progress" role="status"></p>
+  </form>
+  <div id="wall" class="wall" aria-hidden="true"></div>
+</header>
+
+<main>
+  <details id="improve" class="improve">
+    <summary><span>Get Better Picks</span> <small id="improve-note">Add your top four and full history</small></summary>
+    <div class="improve-body">
+      <fieldset>
+        <legend>Your Top Four</legend>
+        <p class="hint">Letterboxd’s public feed leaves these out, so add them here. They count the most.</p>
+        <div id="slots" class="slots"></div>
+      </fieldset>
+      <div>
+        <p class="label">Your Full History</p>
+        <p class="hint">The feed only shows your latest 10 or so films. Download your data from
+          <a href="https://letterboxd.com/settings/data/" target="_blank" rel="noopener">Letterboxd settings</a>, then add the ZIP or CSV files.</p>
+        <div class="row">
+          <label class="file"><input type="file" id="export" accept=".zip,.csv,application/zip,text/csv" multiple><span>Add ZIP or CSV</span></label>
+          <button type="button" id="forget" hidden>Forget These Films</button>
+        </div>
+        <p id="export-status" role="status" class="hint progress"></p>
+      </div>
+    </div>
+  </details>
+
+  <div id="results" hidden>
+    <section class="picks" aria-label="Your picks">
+      <div class="viewer">
+        <article id="detail" class="detail" aria-live="polite"></article>
+        <div class="wallside">
+          <div class="heading">
+            <h2>Your Next Four</h2>
+            <button type="button" id="shuffle"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h3.5c1.6 0 3 .8 3.9 2.1l3.2 5.8c.9 1.3 2.3 2.1 3.9 2.1H21M3 16h3.5c1.6 0 3-.8 3.9-2.1M13.6 8.1C14.5 6.8 15.9 6 17.5 6H21M18 3l3 3-3 3M18 13l3 3-3 3"/></svg>Shuffle</button>
+            <p id="shuffle-message" role="status"></p>
+          </div>
+          <div id="four" class="four"></div>
+          <h2>More to Watch</h2>
+          <div id="genres" class="genres" role="group" aria-label="Filter by genre"></div>
+          <div id="grid" class="grid"></div>
+        </div>
+      </div>
+      <div id="scrim" class="scrim" hidden></div>
+    </section>
+
+    <section>
+      <h2>People With Your Taste</h2>
+      <div id="people" class="people"></div>
+      <form id="compare" class="compare" novalidate>
+        <label for="friend">Compare With Someone You Know</label>
+        <div class="row"><input id="friend" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Their username"><button type="submit">Compare</button></div>
+        <p id="compare-message" class="progress" role="status"></p>
+      </form>
+    </section>
+    <section>
+      <h2>Directors to Start On</h2>
+      <div id="directors" class="directors"></div>
+    </section>
+    <section>
+      <h2>Lists Worth Browsing</h2>
+      <div id="lists" class="lists"></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <p>Diary data comes from public Letterboxd feeds, and film facts from <a href="https://www.wikidata.org/">Wikidata</a>. Backshelf isn’t affiliated with Letterboxd.
+    Files you add are saved in your browser, not on our server. Public diary entries we look up are kept to improve picks.</p>
+  <p id="tmdb-credit" class="credit" hidden><a href="https://www.themoviedb.org/" target="_blank" rel="noopener"><img alt="TMDB" width="72" height="31" src="https://www.themoviedb.org/assets/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg"></a>
+    <span>Posters, synopses and similar films come from TMDB. This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</span></p>
+  <p id="tmdb-problem" class="error" hidden>Posters are off because TMDB isn’t accepting this site’s key.</p>
+</footer>
+<script src="/app.js"></script>
+</body>
+</html>

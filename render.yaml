@@ -1,0 +1,20 @@
+# Settings for hosting on Render (https://render.com/docs/blueprint-spec)
+services:
+  - type: web
+    name: backshelf
+    runtime: python
+    plan: free
+    buildCommand: python3 -m unittest discover -s tests
+    startCommand: python3 server.py
+    healthCheckPath: /
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: CLIENT_IP_HEADER
+        value: CF-Connecting-IP
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: TMDB_KEY
+        sync: false # typed into Render, never kept in the code
