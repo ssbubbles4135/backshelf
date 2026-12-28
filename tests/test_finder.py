@@ -168,12 +168,24 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.call("POST", "/api/export?name=x.csv", b"nope", "text/csv")[0], 400)
 
     def test_wall(self):
-        entry = lambda guid, rating: {"guid": guid, "tmdb": guid, "rating": rating, "when": 1}
-        server.Handler.store.add_diary(server.CURATORS[0], [entry("11", 5), entry("12", 2), entry("13", None)])
-        with mock.patch.object(tmdb, "key", lambda: "k"), mock.patch.object(tmdb, "_open", return_value={"poster_path": "/a.jpg"}):
-            self.assertEqual(json.loads(self.call("GET", "/api/wall")[1]), ["/a.jpg"])
-        with mock.patch.object(tmdb, "key", lambda: ""):
-            self.assertEqual(json.loads(self.call("GET", "/api/wall")[1]), [])
+        def answer(path, **ask):
+            since = str(ask["primary_release_date.gte"])
+            start = ("o" if since < "2020" else "n") + since[:4] + since[5:7]
+            return {"results": [{"poster_path": f"/{start}-{i}.jpg"} for i in range(20)] + [{"poster_path": None}]}
+        wall = lambda: json.loads(self.call("GET", "/api/wall")[1])
+        with mock.patch.object(server.Handler, "store", Store(":memory:")), mock.patch.object(tmdb.sys, "stderr", io.StringIO()):
+            with mock.patch.object(tmdb, "key", lambda: ""):
+                self.assertEqual(wall(), [])
+            with mock.patch.object(tmdb, "key", lambda: "k"):
+                for error in (tmdb.KeyRejected("no"), tmdb.TmdbError("down")):
+                    with mock.patch.object(tmdb, "_open", side_effect=error):
+                        self.assertEqual(wall(), [])
+                with mock.patch.object(tmdb, "_open", side_effect=answer) as net:
+                    first = wall()
+                    self.assertEqual((len(first), len(set(first))), (24, 24))
+                    self.assertEqual("".join(p[1] for p in first), "no" * 12)
+                    self.assertGreaterEqual(len({p[2:6] for p in first if p[1] == "o"}), 4)  # decades
+                    self.assertEqual((wall(), net.call_count), (first, 7))  # kept for the day
 
     def test_safety_headers_and_odd_sizes(self):
         conn = http.client.HTTPConnection("127.0.0.1", self.web.server_port, timeout=5)

@@ -3,8 +3,10 @@
 The key is read from the TMDB_KEY environment variable or the project's .env file.
 It stays on the server and is never sent to the page.
 """
+import datetime
 import json
 import os
+import random
 import re
 import sys
 import time
@@ -12,6 +14,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from itertools import zip_longest
 
 API = "https://api.themoviedb.org/3"
 ENV_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
@@ -125,6 +128,34 @@ def details(store, ids):
                     keywords=[k["name"] for k in movie.get("keywords", {}).get("keywords", [])],
                     cast=[[a["id"], a["name"]] for a in movie.get("credits", {}).get("cast", [])[:5]])
     return _fetch(store, "about:", ids, look_up)
+
+
+def wall(store):
+    """Posters for the front page: popular films from the last two years, alternating with the
+    best-known films of earlier decades. A new mix is drawn each day."""
+    saved = store.get("wall", 86400)
+    if saved or not key():
+        return saved or []
+    today = datetime.date.today()
+    ago = lambda days: today - datetime.timedelta(days)
+    # Most rated, not TMDB's "popularity", which follows a few days of buzz and turns up obscure films
+    asks = [{"sort_by": "vote_count.desc", "vote_average.gte": low, "primary_release_date.gte": start, "primary_release_date.lte": end}
+            for low, start, end in [(6, ago(270), today), (6, ago(730), ago(271))]
+            + [(7, f"{y}-01-01", f"{y + 9}-12-31") for y in range(1970, 2020, 10)]]
+    try:
+        with ThreadPoolExecutor(4) as pool:
+            found = [[p for p in (_summary(m)["poster"] for m in page.get("results", [])) if p]
+                     for page in pool.map(lambda a: _open("/discover/movie", **a), asks)]
+    except TmdbError as e:
+        print("Skipped:", e, file=sys.stderr)
+        return store.get("wall", 5 * MONTH) or []
+    draw = lambda posters, count: random.sample(posters, min(count, len(posters)))
+    new = draw(draw(found[0], 6) + draw(found[1], 6), 12)
+    old = draw([p for decade in found[2:] for p in draw(decade, 3)], 12)
+    posters = list(dict.fromkeys(p for pair in zip_longest(new, old) for p in pair if p))
+    if posters:
+        store.put_many({"wall": posters})
+    return posters
 
 
 def find(store, films):

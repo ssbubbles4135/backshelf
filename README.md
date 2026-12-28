@@ -49,11 +49,11 @@ The tuning numbers are at the top of `finder/engine.py` and `finder/mix.py`.
 - `server.py`: web server and API
 - `finder/letterboxd.py`: feed and export reading
 - `finder/wikidata.py`: film facts
-- `finder/tmdb.py`: posters and similar films
+- `finder/tmdb.py`: posters, similar films, and the front page mix (half popular films from the last two years, half well-known ones from the 1970s to 2010s, redrawn daily)
 - `finder/engine.py`: taste profile, scoring and reasons
 - `finder/mix.py`: moods, "Your Next Four", and variety in the rest
 - `finder/store.py`: SQLite cache in `data/`
-- `seeds.json`: popular public accounts. Their lists fill "Lists Worth Browsing", posters of films they loved fill the front page, and their diaries show which genres are common. Their ratings don't affect picks. Remove anyone who asks.
+- `seeds.json`: popular public accounts. Their lists fill "Lists Worth Browsing", and their diaries show which genres are common. Their ratings don't affect picks. Remove anyone who asks.
 - `static/`: the page
 
 ## Notes

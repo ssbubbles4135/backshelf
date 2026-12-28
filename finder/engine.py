@@ -341,18 +341,6 @@ def _shortlist(scored):
     return list(chosen.values())
 
 
-def wall(store, usernames, count=24):
-    """Posters of films the seed accounts loved recently, for the front page. Uses only what is already stored."""
-    loved = {f["tmdb"]: f["when"] for u in usernames for f in store.diary(u)
-             if f.get("tmdb") and (f.get("rating") or 0) >= 4.5}
-    recent = sorted(loved, key=lambda i: -(loved[i] or 0))[:count]
-    try:
-        info = tmdb.movies(store, recent) if tmdb.key() else {}
-    except tmdb.KeyRejected:
-        return []
-    return [info[i]["poster"] for i in recent if info.get(i, {}).get("poster")]
-
-
 def warm(store, usernames):
     films = attach_ids(store, [f for p in _load_curators(store, usernames) for f in p["films"]])
     describe(store, {f["qid"] for f in films if f["qid"]}, defaultdict(Counter))

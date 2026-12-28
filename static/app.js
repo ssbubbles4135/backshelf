@@ -448,7 +448,7 @@ function addFilms(old, more) {
 
 /* Top four pickers */
 function slot(i) {
-  const label = (f) => (f ? `${f.title} (${f.year})` : "");
+  const label = (f) => (f ? `${f.title}${f.year ? ` (${f.year})` : ""}` : "");
   const input = el("input", { type: "text", role: "combobox", autocomplete: "off", "aria-expanded": "false", "aria-controls": `options-${i}`,
     "aria-label": `Top four, film ${i + 1}`, placeholder: "Film title" });
   const options = el("ul", { className: "options", id: `options-${i}`, role: "listbox", hidden: true });

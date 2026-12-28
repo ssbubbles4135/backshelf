@@ -9,7 +9,7 @@ from collections import defaultdict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-from finder import engine, letterboxd, wikidata
+from finder import engine, letterboxd, tmdb, wikidata
 from finder.store import Store
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -119,7 +119,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.allowed(url.path):
             return
         if url.path == "/api/wall":
-            return self.guarded(lambda: engine.wall(self.store, CURATORS))
+            return self.guarded(lambda: tmdb.wall(self.store))
         if url.path == "/api/search":
             text = parse_qs(url.query).get("q", [""])[0]
             return self.guarded(lambda: wikidata.search(self.store, text))
