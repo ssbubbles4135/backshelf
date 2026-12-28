@@ -64,8 +64,8 @@ button:disabled { opacity: .6; cursor: progress; }
 h1 { grid-column: 1; align-self: end; font-weight: 750; font-stretch: 108%; font-size: clamp(2rem, 3.7vw, 3.375rem); line-height: 1.08; text-wrap: balance; margin: 2.5rem 0 2rem; }
 #lookup { grid-column: 1; max-width: 28rem; }
 #lookup .row { flex-wrap: nowrap; margin-top: .5rem; }
-#message, #compare-message { min-height: 1.5em; margin-top: .5rem; font-size: .9375rem; color: var(--soft); }
-#message.error, #compare-message.error { color: oklch(.84 .12 25); }
+#message { min-height: 1.5em; margin-top: .5rem; font-size: .9375rem; color: var(--soft); }
+#message.error { color: oklch(.84 .12 25); }
 .wall { grid-column: 2; grid-row: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); align-content: start; gap: .75rem; max-height: min(44rem, 82vh); overflow: hidden; mask-image: linear-gradient(#000 70%, transparent); }
 .wall img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: .625rem; }
 
@@ -142,10 +142,9 @@ h1 { grid-column: 1; align-self: end; font-weight: 750; font-stretch: 108%; font
 @keyframes arrive { from { opacity: 0; transform: translateY(1rem) scale(.97); } }
 .busy { opacity: .5; transition: opacity .2s; }
 
-/* People, directors, lists */
+/* Directors and lists */
 #results > section + section { margin-top: 4.5rem; }
-.people, .directors, .lists { display: grid; gap: 2.5rem 2.5rem; }
-.people { grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr)); }
+.directors, .lists { display: grid; gap: 2.5rem 2.5rem; }
 .directors, .lists { grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); }
 .entry { min-width: 0; }
 .name { font-weight: 650; font-size: 1.125rem; }
@@ -155,17 +154,14 @@ a.name:hover { text-decoration-color: currentColor; }
 .minis { display: flex; gap: .75rem; margin-top: .75rem; }
 .mini { width: 5.5rem; flex: none; font-size: .75rem; line-height: 1.35; color: var(--soft); }
 .directors .mini { font-size: .8125rem; }
+.mini span { display: block; }
 .mini .art { border-radius: .5rem; box-shadow: none; margin-bottom: .375rem; }
 .mini .blank { font-size: .75rem; padding: .375rem; }
-.mini span { display: block; white-space: nowrap; }
 a.mini { text-decoration: none; color: var(--text); }
 a.mini:hover { text-decoration: underline; }
 .lists .entry { display: grid; grid-template-columns: 6.5rem 1fr; gap: 1.125rem; align-items: center; }
 .fan { display: grid; }
 .fan .art { grid-area: 1 / 1; width: 4rem; border-radius: .5rem; margin-left: calc(var(--n) * 1.25rem); z-index: calc(3 - var(--n)); }
-.compare { margin-top: 2.5rem; max-width: 26rem; }
-.compare .row { flex-wrap: nowrap; margin-top: .5rem; }
-.entry button { margin-top: .75rem; padding: .4rem .875rem; font-size: .875rem; }
 footer { padding: 5rem 0 2rem; font-size: .875rem; color: var(--soft); }
 .credit { display: flex; align-items: center; gap: 1rem; margin-top: 1rem; max-width: 46rem; }
 

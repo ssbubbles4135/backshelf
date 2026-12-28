@@ -169,7 +169,7 @@ class ServerTests(unittest.TestCase):
 
     def test_wall(self):
         entry = lambda guid, rating: {"guid": guid, "tmdb": guid, "rating": rating, "when": 1}
-        server.Handler.store.add_diary(server.SEEDS[0], [entry("11", 5), entry("12", 2), entry("13", None)])
+        server.Handler.store.add_diary(server.CURATORS[0], [entry("11", 5), entry("12", 2), entry("13", None)])
         with mock.patch.object(tmdb, "key", lambda: "k"), mock.patch.object(tmdb, "_open", return_value={"poster_path": "/a.jpg"}):
             self.assertEqual(json.loads(self.call("GET", "/api/wall")[1]), ["/a.jpg"])
         with mock.patch.object(tmdb, "key", lambda: ""):
@@ -228,12 +228,6 @@ class EngineTests(unittest.TestCase):
         bad = engine.content_score(film("Q4", "D2"), aff, {})[0]
         self.assertGreater(good, bad)
 
-    def test_similarity_sign(self):
-        a, b = {("directors", "D1"): 1.0}, {("directors", "D1"): -1.0}
-        self.assertAlmostEqual(engine.similarity(a, a), 1)
-        self.assertAlmostEqual(engine.similarity(a, b), -1)
-        self.assertEqual(engine.similarity({}, a), 0)
-
     def test_genres_are_folded(self):
         self.assertEqual(engine.familiar_genres("science fiction film"), ["Science fiction"])
         self.assertEqual(engine.familiar_genres("romantic comedy"), ["Comedy", "Romance"])
@@ -247,13 +241,6 @@ class EngineTests(unittest.TestCase):
         with mock.patch.object(wikidata, "names", lambda *a: labels):
             self.assertEqual(engine._series(None, cand, facts, ["Q9"]), ({"Q1", "Q6", "Q7", "Q8"}, {"Q2", "Q3"}))
 
-    def test_matches_favour_ordinary_members(self):
-        person = lambda name, closeness: {"person": {"username": name}, "closeness": closeness}
-        ranked = [person("friend", 0)] + [person(f"star{i}", 0.9) for i in range(5)] + \
-                 [person(f"member{i}", 0.5) for i in range(9)] + [person("stranger", 0)]
-        shown = [p["person"]["username"] for p in engine._match_list(ranked, ["friend"], {f"star{i}" for i in range(5)})]
-        self.assertEqual(shown, ["friend", "star0", "star1", "member0", "member1", "member2", "member3", "member4"])
-
     def test_quality(self):
         score = lambda rating, votes: engine.quality({"rating": rating, "votes": votes})
         self.assertGreater(score(8, 900), score(6.8, 900))
@@ -262,10 +249,10 @@ class EngineTests(unittest.TestCase):
 
     def item(self, qid, by, votes=9000, score=5, star="", genres=("Drama",), **lanes):
         return {"film": dict(film(qid, by), genres=list(genres)), "votes": votes, "score": score, "actor": (0.5, star, []), "vibe": (0.5, [], []),
-                "lanes": dict(dict.fromkeys(("director", "actor", "vibe", "people", "similar"), 0), **lanes)}
+                "lanes": dict(dict.fromkeys(("director", "actor", "vibe", "similar"), 0), **lanes)}
 
     def test_four_picks_each_have_their_own_reason(self):
-        items = [self.item("Q1", "D1", score=9, director=2, vibe=1, people=1), self.item("Q2", "D1", score=8, director=2),
+        items = [self.item("Q1", "D1", score=9, director=2, vibe=1, similar=1), self.item("Q2", "D1", score=8, director=2),
                  self.item("Q3", "D3", director=1.5), self.item("Q4", "D4", star="Ann"), self.item("Q5", "D5", vibe=1.5),
                  self.item("Q6", "D6", votes=40, score=9, director=2)]
         items[3]["lanes"]["actor"] = 1.5
@@ -365,10 +352,10 @@ class EngineTests(unittest.TestCase):
                  names=lambda s, films, fields=None: {"D1": "D1", "D2": "D2", "D3": "D3", "D4": "D4", "G1": "horror film", "G2": "war film"}):
             with mock.patch.object(tmdb, "key", lambda: key), mock.patch.object(tmdb, "_open", side_effect=similar) as net:
                 self.tmdb_calls = net
-                return engine.recommend(Store(":memory:"), "me", compare=["pal"], **options)
+                return engine.recommend(Store(":memory:"), "me", curators=["pal"], **options)
 
     def test_recommend_end_to_end(self):
-        """Seen, unreleased and short films stay out. A close match's favourite gets in, with the reason."""
+        """Seen, unreleased and short films stay out. Nobody else's ratings are used or shown."""
         out, after = self.run_sample(), self.run_sample(seen=["q3"])
         self.assertEqual(out["tmdb"], "off")
         self.tmdb_calls.assert_not_called()
@@ -379,10 +366,10 @@ class EngineTests(unittest.TestCase):
         self.assertTrue(self.run_sample(passed=["q3", "q6"])["started_over"])  # nothing else to offer
         why = {p["slug"]: p["why"] for p in out["picks"]}
         self.assertIn("Directed by D1, and you gave Film Q1 ★★★★★", why["q3"])
-        self.assertIn("Pal gave it ★★★★★", why["q6"])
-        self.assertEqual(out["people"][0]["shared"], 1)
+        self.assertNotIn("people", out)
+        self.assertNotIn("Pal gave", str(out))
+        self.assertEqual(out["lists"][0]["by"], "Pal")
         self.assertEqual([f["title"] for f in out["lists"][0]["liked"]], ["Film Q1"])
-        self.assertEqual([(b["title"], b["you"], b["them"]) for b in out["people"][0]["both"]], [("Film Q1", "★★★★★", "★★★★★")])
 
     def test_similar_films_and_posters(self):
         def answer(path, **_):

@@ -32,8 +32,7 @@ HEADERS = {
 STATIC = {"/": ("index.html", "text/html"), "/style.css": ("style.css", "text/css"), "/app.js": ("app.js", "text/javascript")}
 
 with open(os.path.join(ROOT, "seeds.json")) as f:
-    STARTERS = json.load(f)
-SEEDS = STARTERS["members"] + STARTERS["well_known"]
+    CURATORS = json.load(f)["curators"]
 
 
 class Limiter:
@@ -120,7 +119,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.allowed(url.path):
             return
         if url.path == "/api/wall":
-            return self.guarded(lambda: engine.wall(self.store, SEEDS))
+            return self.guarded(lambda: engine.wall(self.store, CURATORS))
         if url.path == "/api/search":
             text = parse_qs(url.query).get("q", [""])[0]
             return self.guarded(lambda: wikidata.search(self.store, text))
@@ -160,12 +159,10 @@ class Handler(BaseHTTPRequestHandler):
             self.store,
             letterboxd.clean_username(req.get("username")),
             favourites=[str(q) for q in req.get("favourites", [])][:4],
-            compare=[letterboxd.clean_username(u) for u in req.get("compare", [])][:10],
             seen=[str(s) for s in req.get("seen", [])][:2000],
             export=clean_export(req.get("export")),
             passed=[str(s) for s in req.get("passed", [])][:400],
-            seeds=SEEDS,
-            well_known=STARTERS["well_known"],
+            curators=CURATORS,
         )
 
     def log_message(self, fmt, *args):
@@ -173,9 +170,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def warm_up(store):
-    """Load the starter profiles in the background so the first visitor waits less."""
+    """Load the seed accounts in the background so the first visitor waits less."""
     try:
-        engine.warm(store, SEEDS)
+        engine.warm(store, CURATORS)
     except wikidata.WikidataError as e:
         print("Warm-up skipped:", e, file=sys.stderr)
 

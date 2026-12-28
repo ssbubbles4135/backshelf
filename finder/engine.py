@@ -3,8 +3,8 @@
 1. Each film gets a weight: how far above or below the member's own average it
    sits, with extra for likes and a lot extra for their top four.
 2. Weights add up into an affinity for each director, writer, genre, decade, etc.
-3. Unseen films are scored on those affinities, plus ratings from people whose
-   taste is close, shared lead actors and moods, and how widely seen they are.
+3. Unseen films are scored on those affinities, plus shared lead actors and moods,
+   films TMDB pairs with their favourites, and how widely seen they are.
 4. mix.py chooses four of them, each for a different reason, and a varied rest.
 """
 import datetime
@@ -46,8 +46,6 @@ GENRES = {
     "children": "Family", "christmas": "Christmas", "drama": "Drama",
 }
 PICKS = 18  # shown below the four
-PEOPLE_SHOWN = 8
-WELL_KNOWN_SHOWN = 2  # the rest of the matches are ordinary members
 SIMILAR_SOURCES = 20  # how many of the member's best-liked films to look up on TMDB
 SIMILAR_WEIGHT = 2.5
 NO_AWARDS = 0.4  # how far a TMDB suggestion counts for a film that has won nothing; TMDB pairs by audience, not by quality
@@ -142,15 +140,6 @@ def content_score(film, aff, rarity):
     return sum(p[0] for p in parts.values()) + acclaim, parts
 
 
-def similarity(a, b):
-    """Cosine similarity of two affinity maps, with each trait kind weighted."""
-    weigh = lambda aff: {t: s * TRAITS[t[0]][0] for t, s in aff.items()}
-    a, b = weigh(a), weigh(b)
-    dot = sum(s * b[t] for t, s in a.items() if t in b)
-    size = math.sqrt(sum(s * s for s in a.values())) * math.sqrt(sum(s * s for s in b.values()))
-    return dot / size if size else 0.0
-
-
 def stars(rating):
     return "★" * int(rating) + ("½" if rating % 1 else "")
 
@@ -198,7 +187,7 @@ def merge(films):
     return out
 
 
-def _load_people(store, usernames):
+def _load_curators(store, usernames):
     def load(name):
         try:
             return letterboxd.fetch_member(store, name, letterboxd.POOL_MAX_AGE)
@@ -248,7 +237,7 @@ def _fresh_pairs(film, pairs, facts):
     return math.tanh(sum(s for s, _ in kept) / 3), [q for _, q in kept]
 
 
-def _why(item, mine, facts, name, fans, on_watchlist, aff, rarity, first=""):
+def _why(item, mine, facts, name, on_watchlist, aff, rarity, first=""):
     """Up to three plain reasons, strongest first. The kind of evidence named in `first` leads."""
     film, parts = item["film"], item["parts"]
 
@@ -269,9 +258,6 @@ def _why(item, mine, facts, name, fans, on_watchlist, aff, rarity, first=""):
     reasons, credited = [], set()
     if on_watchlist:
         reasons.append((9, "", "Already on your watchlist"))
-    for person in fans[:2]:
-        verdict = f"gave it {stars(person['rating'])}" if person["rating"] is not None else "liked it"
-        reasons.append((1.2 + person["closeness"], "people", f"{person['name']} {verdict}"))
     for kind, (amount, value) in parts.items():
         if amount < 0.25 or kind not in ("directors", *PERSON_REASON) or value in credited:
             continue
@@ -355,24 +341,8 @@ def _shortlist(scored):
     return list(chosen.values())
 
 
-def _match_list(ranked, compare, well_known):
-    """The closest people, with room kept for ordinary members. Anyone the visitor added always shows."""
-    shown, famous = [], 0
-    for p in ranked:
-        username = p["person"]["username"]
-        if username not in compare:
-            if p["closeness"] <= 0.02:
-                continue
-            if username in well_known:
-                if famous == WELL_KNOWN_SHOWN:
-                    continue
-                famous += 1
-        shown.append(p)
-    return shown[:PEOPLE_SHOWN]
-
-
 def wall(store, usernames, count=24):
-    """Posters of films the starter members loved recently, for the front page. Uses only what is already stored."""
+    """Posters of films the seed accounts loved recently, for the front page. Uses only what is already stored."""
     loved = {f["tmdb"]: f["when"] for u in usernames for f in store.diary(u)
              if f.get("tmdb") and (f.get("rating") or 0) >= 4.5}
     recent = sorted(loved, key=lambda i: -(loved[i] or 0))[:count]
@@ -384,14 +354,13 @@ def wall(store, usernames, count=24):
 
 
 def warm(store, usernames):
-    films = attach_ids(store, [f for p in _load_people(store, usernames) for f in p["films"]])
+    films = attach_ids(store, [f for p in _load_curators(store, usernames) for f in p["films"]])
     describe(store, {f["qid"] for f in films if f["qid"]}, defaultdict(Counter))
 
 
-def recommend(store, username, favourites=(), compare=(), seen=(), export=None, seeds=(), well_known=(), passed=()):
+def recommend(store, username, favourites=(), seen=(), export=None, curators=(), passed=()):
     member = letterboxd.fetch_member(store, username)
-    others = [u for u in dict.fromkeys([*compare, *seeds]) if u != username]
-    people = _load_people(store, others)
+    curators = _load_curators(store, [u for u in curators if u != username])  # only for their lists, and as a yardstick for common genres
 
     films = [dict(f) for f in member["films"]]
     films += [{"qid": q, "rating": None, "liked": False, "favourite": True} for q in favourites]
@@ -420,11 +389,11 @@ def recommend(store, username, favourites=(), compare=(), seen=(), export=None, 
 
     # Resolve everybody's films in one go, then fetch the facts in one go.
     want = [{"title": w["title"], "year": w["year"]} for w in watchlist[:300]]
-    attach_ids(store, films + listed_films + want + [f for p in people for f in p["films"]])
+    attach_ids(store, films + listed_films + want + [f for p in curators for f in p["films"]])
     mine_all = merge([f for f in films if f["qid"]])
     listed_ids = {f["qid"]: listed[f["slug"]] for f in listed_films if f["qid"]}
     wanted = {f["qid"] for f in want if f["qid"]}
-    pool_ids = {f["qid"] for p in people for f in p["films"] if f["qid"]}
+    pool_ids = {f["qid"] for p in curators for f in p["films"] if f["qid"]}
     genre_ids = defaultdict(Counter)
     facts = describe(store, set(mine_all) | set(listed_ids) | pool_ids, genre_ids)
 
@@ -442,30 +411,6 @@ def recommend(store, username, favourites=(), compare=(), seen=(), export=None, 
     aff = affinities(weights, facts)
     rarity = genre_rarity(list(facts.values()))
 
-    # People: who rates things the way you do?
-    ranked_people, fans = [], defaultdict(list)
-    for p in people:
-        p_base = baseline(p["films"])
-        theirs = {f["qid"]: (film_weight(f, p_base), f) for f in p["films"] if f["qid"] in facts}
-        if not theirs:
-            continue
-        p_aff = affinities({q: w for q, (w, _) in theirs.items()}, facts)
-        shared = [q for q in theirs if q in mine]
-        rated = [q for q in shared if theirs[q][1]["rating"] is not None and mine[q][1].get("rating") is not None]
-        agreement = [1 - abs(theirs[q][1]["rating"] - mine[q][1]["rating"]) / 2 for q in rated]
-        closeness = (similarity(aff, p_aff) * 4 + sum(agreement)) / (4 + len(agreement))
-        in_common = sorted(((min(s, p_aff[t]) * (rarity.get(t[1], 1) if t[0] == "genres" else 1.5), t)
-                            for t, s in aff.items() if s > 0 and p_aff.get(t, 0) > 0 and t[0] in ("genres", "directors")),
-                           reverse=True)
-        ranked_people.append({"person": p, "closeness": closeness, "shared": shared, "rated": rated,
-                              "theirs": theirs, "common": [t for _, t in in_common[:3]]})
-        for q, (w, f) in theirs.items():
-            if w >= 0.7 and closeness > 0:
-                fans[q].append({"name": p["name"], "rating": f["rating"], "closeness": closeness, "weight": w})
-    ranked_people.sort(key=lambda p: (p["person"]["username"] not in compare, -p["closeness"]))
-    for q in fans:
-        fans[q].sort(key=lambda f: -f["closeness"])
-
     # Films
     tmdb_state, similar = "on" if tmdb.key() else "off", {}
     if tmdb_state == "on":
@@ -475,7 +420,7 @@ def recommend(store, username, favourites=(), compare=(), seen=(), export=None, 
             tmdb_state = "rejected"
         except wikidata.WikidataError as e:  # matching ids failed, so go without similar films this time
             print("Skipped:", e, file=sys.stderr)
-    candidates = (_candidates(store, aff, rarity, genre_ids) | set(fans) | set(similar) | wanted) - set(weights)
+    candidates = (_candidates(store, aff, rarity, genre_ids) | set(similar) | wanted) - set(weights)
     cand = describe(store, candidates, genre_ids, partial=True)
     rarity = genre_rarity(list(cand.values()) or list(facts.values()))
     skip, sequels = _series(store, cand, facts, weights)
@@ -491,9 +436,8 @@ def recommend(store, username, favourites=(), compare=(), seen=(), export=None, 
         strength, paired = _fresh_pairs(film, similar.get(qid, ()), facts)
         part = lambda kind: max(0, parts.get(kind, (0,))[0])
         lanes = {"director": part("directors"), "actor": part("cast"), "vibe": part("genres") * 0.6,
-                 "people": min(sum(f["closeness"] * f["weight"] for f in fans.get(qid, [])) * 1.5, 2.5),
                  "similar": SIMILAR_WEIGHT * strength * (1 if film["awards"] else NO_AWARDS)}
-        score += lanes["people"] + lanes["similar"] + (0.8 if qid in wanted else 0)
+        score += lanes["similar"] + (0.8 if qid in wanted else 0)
         scored.append({"film": film, "score": score, "parts": parts, "lanes": lanes, "paired": paired, "sequel": qid in sequels,
                        "actor": (0, "", []), "vibe": (0, [], [])})
     order = lambda s: (-s["score"], s["film"]["qid"])
@@ -538,26 +482,20 @@ def recommend(store, username, favourites=(), compare=(), seen=(), export=None, 
     name = wikidata.names(store, [i["film"] for i in picks] + [i["film"] for _, _, items in new_directors for i in items[:3]])
     name.update(wikidata.names(store, [facts[q] for q in weights], ["directors"]))
 
-    # The films each person has in common with the member, closest ratings first
-    matches = _match_list(ranked_people, compare, well_known)
-    for p in matches:
-        rated = sorted(p["rated"], key=lambda q: abs(p["theirs"][q][1]["rating"] - mine[q][1]["rating"]))
-        p["both"] = (rated + sorted(set(p["shared"]) - set(rated)))[:3]
-
     liked_slugs = {facts[q]["slug"]: facts[q] for q, w in weights.items() if w > 0.3 and facts[q]["slug"]}
     pick_slugs = {i["film"]["slug"]: i["film"] for i in picks}
     lists = []
-    for p in ranked_people:
-        for l in p["person"]["lists"]:
+    for p in curators:
+        for l in p["lists"]:
             hits = [liked_slugs[s] for s in l["slugs"] if s in liked_slugs][:3]
             near = [pick_slugs[s] for s in l["slugs"] if s in pick_slugs][:3]
             if hits or near:
-                lists.append((len(hits) * 2 + len(near) + p["closeness"], l, p["person"]["name"], hits, near))
+                lists.append((len(hits) * 2 + len(near), l, p["name"], hits, near))
     lists = sorted(lists, key=lambda l: -l[0])[:6]
 
     if tmdb_state == "on":
         shown = ([i["film"] for i in picks] + [i["film"] for _, _, items in new_directors for i in items[:3]]
-                 + [facts[q] for p in matches for q in p["both"]] + [f for l in lists for f in l[3] + l[4]])
+                 + [f for l in lists for f in l[3] + l[4]])
         try:
             info.update(tmdb.movies(store, [f.get("tmdb") for f in shown]))
         except tmdb.KeyRejected:
@@ -567,19 +505,6 @@ def recommend(store, username, favourites=(), compare=(), seen=(), export=None, 
         about = info.get(film.get("tmdb")) or {}
         return dict({"title": film["title"], "year": film["year"], "slug": film["slug"]},
                     **{k: about.get(k, "") for k in ("poster", *extra)})
-
-    def their_rating(entries, q):
-        rating = entries[q][1].get("rating")
-        return stars(rating) if rating is not None else ""
-
-    def person_row(p):
-        return {
-            "username": p["person"]["username"], "name": p["person"]["name"],
-            "added": p["person"]["username"] in compare,
-            "shared": len(p["shared"]),
-            "common": [v if k == "genres" else name[v] for k, v in p["common"] if k == "genres" or name.get(v)],
-            "both": [dict(card(facts[q]), you=their_rating(mine, q), them=their_rating(p["theirs"], q)) for q in p["both"]],
-        }
 
     distinctive = sorted(((s * rarity.get(v, 1), v) for (k, v), s in aff.items() if k == "genres" and s > 0), reverse=True)
     rated = [f["rating"] for _, f in mine.values() if f.get("rating") is not None]
@@ -597,9 +522,8 @@ def recommend(store, username, favourites=(), compare=(), seen=(), export=None, 
             "kind": kind, "because": _because(kind, i, name),
             "directors": [name[d] for d in i["film"]["directors"][:2] if name.get(d)],
             "genres": sorted(i["film"]["genres"], key=lambda g: -rarity.get(g, 0))[:3],
-            "why": _why(i, mine, facts, name, fans.get(i["film"]["qid"], []), i["film"]["qid"] in wanted, aff, rarity, kind),
+            "why": _why(i, mine, facts, name, i["film"]["qid"] in wanted, aff, rarity, kind),
         } for kind, i in four + [("", i) for i in rest]],
-        "people": [person_row(p) for p in matches],
         "directors": [{"name": name[d], "start": [card(i["film"]) for i in items[:3]]}
                       for _, d, items in new_directors if name.get(d)],
         "lists": [{"title": l["title"], "link": l["link"], "by": by, "liked": [card(f) for f in hits],

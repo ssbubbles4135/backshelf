@@ -1,7 +1,7 @@
 """Chooses which films to show: four picks, each made a different way, then a varied mix.
 
 Everything here works on scored items from engine.py. Each item carries "lanes": how much
-of its case rests on its director, its lead actors, its mood, similar members, or TMDB pairings.
+of its case rests on its director, its lead actors, its mood, or TMDB pairings.
 """
 import math
 import re

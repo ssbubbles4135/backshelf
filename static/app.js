@@ -23,7 +23,7 @@ const saved = {
 };
 
 const state = {
-  favourites: saved.read("favourites", [null, null, null, null]), compare: saved.read("compare", []),
+  favourites: saved.read("favourites", [null, null, null, null]),
   export: null, exportFor: "", picks: [], user: "", genre: "", selected: "", passed: [],
 };
 let latest = 0;
@@ -257,29 +257,6 @@ function miniFilm(film, ...notes) {
   return link;
 }
 
-function personEntry(p) {
-  const name = external(`https://letterboxd.com/${p.username}/`, p.name);
-  name.className = "name";
-  const entry = el("div", { className: "entry" }, name,
-    el("p", {}, p.common.length ? `You both like ${listOf(p.common.map((c, i) => (/^[A-Z][a-z-]+( [a-z]+)*$/.test(c) && c !== "Christmas" ? c.toLowerCase() : c)))}` : "No shared favourites yet"));
-  if (p.both.length) {
-    entry.append(el("div", { className: "minis" }, ...p.both.map((b) => miniFilm(b,
-      b.you && b.them ? el("span", {}, `You ${b.you}`) : null, b.them ? el("span", {}, `Them ${b.them}`) : null))));
-  } else {
-    entry.append(el("p", {}, "No films in common in their recent diary"));
-  }
-  if (p.added) {
-    const remove = el("button", { type: "button" }, `Remove ${p.username}`);
-    remove.addEventListener("click", () => {
-      state.compare = state.compare.filter((u) => u !== p.username);
-      saved.write("compare", state.compare);
-      find({ keep: state.selected, passed: state.passed });
-    });
-    entry.append(remove);
-  }
-  return entry;
-}
-
 function directorEntry(d) {
   return el("div", { className: "entry" }, el("p", { className: "name" }, d.name),
     el("div", { className: "minis" }, ...d.start.map((f) => miniFilm(f, f.title))));
@@ -323,7 +300,6 @@ function render(data, keep) {
   }
   $("tmdb-credit").hidden = data.tmdb !== "on";
   $("tmdb-problem").hidden = data.tmdb !== "rejected";
-  $("people").replaceChildren(...orNone(data.people.map(personEntry), "Nobody close yet. Compare with a friend, or add your top four."));
   $("directors").replaceChildren(...orNone(data.directors.map(directorEntry), "Add more films to see new directors here."));
   $("lists").replaceChildren(...orNone(data.lists.filter((l) => l.link.startsWith("https://letterboxd.com/")).map(listEntry), "No lists overlap with your films yet."));
 }
@@ -365,7 +341,7 @@ async function find({ keep, from = "message", passed = [], deal = false } = {}) 
     const data = await api("/api/recommend", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username, favourites: state.favourites.filter(Boolean).map((f) => f.qid),
-        compare: state.compare, seen: saved.read("seen:" + user, []), export: state.export, passed }),
+        seen: saved.read("seen:" + user, []), export: state.export, passed }),
     });
     if (deal) await loadPosters(data.picks.filter((p) => p.kind));
     if (request !== latest) return true;
@@ -388,21 +364,6 @@ async function find({ keep, from = "message", passed = [], deal = false } = {}) 
 }
 
 $("lookup").addEventListener("submit", (e) => { e.preventDefault(); find(); });
-
-$("compare").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const friend = cleanName($("friend").value);
-  if (!friend) return say("compare-message", "Enter a username to compare with.", true);
-  const before = state.compare;
-  state.compare = [...new Set([friend, ...before])].slice(0, 10);
-  if (!(await find({ keep: state.selected, from: "compare-message", passed: state.passed }))) { state.compare = before; return; }
-  if (!document.querySelector(`#people a[href="https://letterboxd.com/${CSS.escape(friend)}/"]`)) {
-    state.compare = before;
-    return say("compare-message", `Couldn’t find any public films for “${friend}”.`, true);
-  }
-  saved.write("compare", state.compare);
-  $("friend").value = "";
-});
 
 /** Swap in four films that haven't been offered since the page loaded. */
 $("shuffle").addEventListener("click", async () => {

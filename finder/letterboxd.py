@@ -19,7 +19,7 @@ from email.utils import parsedate_to_datetime
 
 USER_AGENT = "backshelf/0.1 (feed reader)"
 FEED_MAX_AGE = 3 * 3600
-POOL_MAX_AGE = 24 * 3600  # the people everyone is compared with change little in a day
+POOL_MAX_AGE = 24 * 3600  # the seed accounts change little in a day
 MAX_CSV_BYTES = 30 * 1024 * 1024
 LB = "{https://letterboxd.com}"
 TMDB = "{https://themoviedb.org}"
