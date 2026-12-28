@@ -383,11 +383,12 @@ function loadHistory(user) {
 function describeHistory() {
   const films = state.export?.films || [], rated = films.filter((f) => f.rating != null).length;
   $("forget").hidden = !state.export;
-  const four = state.favourites.filter(Boolean).length;
+  $("improve-note").classList.toggle("needed", !state.export);
   if (!state.export) {
-    $("improve-note").textContent = four === 4 ? "Add your full history" : "Add your top four and full history";
+    $("improve-note").textContent = "For the most accurate picks, and to avoid films you’ve already watched, upload your Letterboxd history as a ZIP or CSV files.";
     return say("export-status", "");
   }
+  const four = state.favourites.filter(Boolean).length;
   const parts = [films.length && plural(films.length, "watched film"), state.export.watchlist.length && `${state.export.watchlist.length} from your watchlist`].filter(Boolean);
   const advice = films.length && !rated ? "They have no ratings, so add ratings.csv too." : `${rated} of them rated.`;
   $("improve-note").textContent = films.length && !rated ? `Using ${plural(films.length, "watched film")}. Add ratings.csv so it knows which you liked`

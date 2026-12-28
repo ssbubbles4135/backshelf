@@ -80,6 +80,7 @@ h1 { grid-column: 1; font-weight: 750; font-stretch: 108%; font-size: clamp(2rem
 .improve { grid-column: 1; align-self: start; max-width: 28rem; background: var(--panel); border-radius: 1rem; }
 .improve summary { cursor: pointer; padding: .875rem 1.25rem; font-weight: 600; border-radius: 1rem; }
 .improve summary small { display: block; font-size: .9375rem; font-weight: 400; color: var(--soft); }
+.improve summary .needed { color: var(--text); margin-top: .25rem; text-wrap: pretty; }
 .improve-body { display: grid; gap: 1.5rem; padding: .5rem 1.25rem 1.25rem; }
 .improve input:not([type=file]) { background: var(--bg); }
 .slots { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
